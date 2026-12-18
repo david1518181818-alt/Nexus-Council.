@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const AGENTS=["ESPACE","ATLAS","ECHO","TITAN","SAGE","NOVA","BEST-HEARTED"];
 const PERMS=[["mic","Micrófono","Conversaciones por voz"],["camera","Cámara","Fotografías y funciones visuales"],["calendar","Calendario","Consultar y organizar eventos"],["contacts","Contactos","Buscar contactos autorizados"],["location","Ubicación","Mapas y servicios cercanos"],["notifications","Notificaciones","Avisos y recordatorios"],["files","Fotos y archivos","Adjuntar y guardar documentos"],["screen","Captura de pantalla","Compartir pantalla con autorización"],["accessibility","Accesibilidad","Navegación y acciones compatibles"],["bluetooth","Bluetooth","Accesorios y dispositivos"],["nearby","Dispositivos cercanos","Vinculación con PC y accesorios"],["alarms","Alarmas y reloj","Alarmas, temporizadores y recordatorios"],["phone","Teléfono y mensajes","Preparar llamadas y mensajes"],["wear","Reloj inteligente","Conexión con wearables"],["localnet","Red local","Comunicación segura con PC"]];
 const KEY="nexus-council-state-v2";let state={chats:[],projects:[],prefs:{},current:null,filter:"all"};
-try{state={...state,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+try{state={...state,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){try{const recovered=JSON.parse(localStorage.getItem("nexus-council-auto-backup-v1")||"null");if(recovered)state={...state,...recovered}}catch(restoreError){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function id(){return "c"+Date.now()+Math.random().toString(16).slice(2,6)}
 function allCouncil(members){return AGENTS.slice(0,6).every(a=>members.includes(a))}
@@ -177,3 +177,122 @@ $("#settingNotifications")?.addEventListener("change",async e=>{if(e.target.chec
 $$("[data-screen='settings']").forEach(b=>b.addEventListener("click",()=>showScreen("settings")));
 
 $('#familyNewCouncil')?.addEventListener('click',()=>newChatDialog(true));
+
+
+/* NEXUS LOCAL-FIRST: conexión, voz local, respaldo y diagnóstico */
+const AUTO_BACKUP_KEY="nexus-council-auto-backup-v1";
+const SYSTEM_LABELS={online:"Con Internet · Gemini disponible al conectar la API",offline:"Sin Internet · modo local activo"};
+const baseSave=save;
+save=function(){
+  baseSave();
+  try{localStorage.setItem(AUTO_BACKUP_KEY,JSON.stringify({chats:state.chats,projects:state.projects,prefs:state.prefs,current:state.current,filter:state.filter,backupAt:Date.now()}));}
+  catch(e){console.warn("No se pudo actualizar el respaldo local",e);}
+};
+function connectionState(){
+ const online=navigator.onLine!==false;
+ const node=document.querySelector("#networkState");
+ if(node){node.textContent=online?"● Conectado":"● Sin Internet · Modo local";node.classList.toggle("offline",!online);}
+ const badge=document.querySelector("#systemStatus");
+ if(badge && !badge.dataset.report){badge.innerHTML='<div class="system-line"><b>Conectividad</b><span>'+(online?"Con Internet":"Sin Internet · modo local")+'</span></div><div class="system-line"><b>Almacenamiento</b><span>Chats guardados en este teléfono</span></div><div class="system-line"><b>Voz de respaldo</b><span>'+(window.speechSynthesis?"Sí, si Android tiene una voz instalada":"No disponible en este WebView")+'</span></div>';}
+}
+window.addEventListener("online",connectionState);
+window.addEventListener("offline",connectionState);
+function speakLocal(text){
+ return new Promise((resolve,reject)=>{
+  if(!("speechSynthesis" in window)){reject(new Error("El teléfono no ofrece síntesis de voz en esta aplicación."));return;}
+  try{
+   window.speechSynthesis.cancel();
+   const utterance=new SpeechSynthesisUtterance(String(text||"").slice(0,1800));
+   utterance.lang="es-ES";utterance.rate=1;utterance.pitch=1;
+   const voices=window.speechSynthesis.getVoices();
+   const spanish=voices.find(v=>/^es(-|_)/i.test(v.lang))||voices.find(v=>/spanish|español/i.test(v.name));
+   if(spanish)utterance.voice=spanish;
+   utterance.onend=resolve;utterance.onerror=()=>reject(new Error("La voz local no pudo reproducirse."));
+   window.speechSynthesis.speak(utterance);
+  }catch(e){reject(e);}
+ });
+}
+function backupPayload(){
+ return {format:"nexus-council-backup",version:1,createdAt:new Date().toISOString(),data:{chats:state.chats,projects:state.projects,prefs:state.prefs,current:state.current,filter:state.filter}};
+}
+function exportLocalBackup(){
+ const blob=new Blob([JSON.stringify(backupPayload(),null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="NEXUS-COUNCIL-respaldo.json";a.click();URL.revokeObjectURL(url);
+}
+function validateAndRepairState(candidate){
+ const fixed={...candidate};
+ if(!Array.isArray(fixed.chats))fixed.chats=[];
+ if(!Array.isArray(fixed.projects))fixed.projects=[];
+ if(!fixed.prefs||typeof fixed.prefs!=="object"||Array.isArray(fixed.prefs))fixed.prefs={};
+ fixed.chats=fixed.chats.filter(c=>c&&typeof c==="object"&&typeof c.id==="string"&&Array.isArray(c.messages)&&Array.isArray(c.members));
+ fixed.projects=fixed.projects.filter(p=>p&&typeof p==="object"&&typeof p.name==="string");
+ fixed.chats.forEach(c=>{c.messages=c.messages.filter(m=>m&&typeof m.text==="string"&&typeof m.who==="string");});
+ return fixed;
+}
+function runLocalDiagnostics(){
+ const checks=[
+  ["Aplicación JavaScript",typeof showScreen==="function"],
+  ["Almacenamiento local",!!window.localStorage],
+  ["Conversaciones",Array.isArray(state.chats)],
+  ["Respaldo automático",!!localStorage.getItem(AUTO_BACKUP_KEY)],
+  ["Motor de voz local",!!window.speechSynthesis],
+  ["Estado de conexión",true]
+ ];
+ const node=$("#systemStatus");if(!node)return;
+ node.dataset.report="yes";
+ node.innerHTML=checks.map(([name,ok])=>'<div class="system-line"><b>'+name+'</b><span class="'+(ok?"ok":"offline")+'">'+(ok?"Correcto":"Revisar")+'</span></div>').join("")+'<p class="notice">Conexión: '+(navigator.onLine?"con Internet":"sin Internet")+'. Gemini no puede responder sin conexión ni hasta configurar su API.</p>';
+ return checks.every(x=>x[1]);
+}
+function repairLocalData(){
+ try{
+  const currentCandidate={chats:state.chats,projects:state.projects,prefs:state.prefs,current:state.current,filter:state.filter};
+  let repaired=validateAndRepairState(currentCandidate);
+  if(!repaired.chats.length&&!repaired.projects.length){
+   const snapshot=JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY)||"null");
+   if(snapshot)repaired=validateAndRepairState(snapshot);
+  }
+  state={...state,...repaired};
+  save();render();renderPermissions();
+  const node=$("#systemStatus");if(node){node.dataset.report="yes";node.innerHTML='<div class="system-line"><b>Revisión de datos</b><span class="ok">Completada</span></div><p class="notice">ESPACE revisó la estructura local y corrigió campos inválidos cuando fue posible. No se borraron tus conversaciones válidas.</p>';}
+  return true;
+ }catch(e){console.error("Reparación local",e);alert("No se pudo reparar automáticamente. Conserva tu archivo de respaldo y solicita revisión.");return false;}
+}
+$("#runDiagnostics")?.addEventListener("click",runLocalDiagnostics);
+$("#repairLocal")?.addEventListener("click",repairLocalData);
+$("#exportBackup")?.addEventListener("click",exportLocalBackup);
+$("#importBackup")?.addEventListener("click",()=>$("#backupFile")?.click());
+$("#backupFile")?.addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const parsed=JSON.parse(await file.text());
+  const data=parsed?.format==="nexus-council-backup"?parsed.data:parsed;
+  if(!data||!Array.isArray(data.chats)||!Array.isArray(data.projects))throw new Error("Formato no reconocido");
+  if(!confirm("Restaurar este respaldo reemplazará los datos locales actuales. ¿Continuar?"))return;
+  state={...state,...validateAndRepairState(data)};save();render();alert("Respaldo restaurado en este teléfono.");
+ }catch(err){alert("No se pudo leer el respaldo. Comprueba que sea un archivo JSON de NEXUS COUNCIL.");}
+ e.target.value="";
+});
+const originalOpenChatWindow=openChatWindow;
+openChatWindow=function(){
+ originalOpenChatWindow();
+ const send=$("#chatSend"),input=$("#chatInput");
+ if(!send||!input)return;
+ const previous=send.onclick;
+ send.onclick=()=>{
+  const text=input.value.trim();if(!text)return;
+  const chat=current();if(!chat)return;
+  chat.messages.push({who:"TÚ",text});save();
+  closeModal();originalOpenChatWindow();
+  if(!navigator.onLine){
+   const offlineMessage="Ahora estás sin Internet. Puedo conservar tus mensajes y usar la voz local del teléfono, pero Gemini necesita conexión para generar una respuesta.";
+   chat.messages.push({who:"ESPACE · MODO LOCAL",text:offlineMessage});save();closeModal();originalOpenChatWindow();
+   speakLocal(offlineMessage).catch(()=>{});
+  }
+ };
+};
+$$("[data-action-home='voice']").forEach(b=>b.onclick=async()=>{
+ try{await requestNativePermission("microphone");await speakLocal("Hola. La voz local de respaldo de NEXUS está disponible.");}
+ catch(e){alert("No se pudo iniciar la voz local. Revisa si Android tiene instalado un motor de texto a voz y una voz en español.");}
+});
+connectionState();
+window.addEventListener("load",()=>{connectionState();try{save();}catch(e){}});
