@@ -175,3 +175,5 @@ showScreen=function(name){oldShowScreen(name);if(name==="memories")renderMemorie
 $("#resetPrefs")?.addEventListener("click",()=>{if(confirm("¿Restablecer las preferencias visuales y de la aplicación?")){state.prefs={};save();alert("Preferencias locales restablecidas.");}});
 $("#settingNotifications")?.addEventListener("change",async e=>{if(e.target.checked)await requestNativePermission("notifications");});
 $$("[data-screen='settings']").forEach(b=>b.addEventListener("click",()=>showScreen("settings")));
+
+$('#familyNewCouncil')?.addEventListener('click',()=>newChatDialog(true));
