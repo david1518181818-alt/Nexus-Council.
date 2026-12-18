@@ -39,3 +39,14 @@ header button{background:#111d2d;border:1px solid #7ca9d844;color:#dcecff;border
 nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);padding-top:9px;padding-bottom:calc(9px + env(safe-area-inset-bottom));background:#080e18ed;border-top:1px solid #ffffff1b;backdrop-filter:blur(15px)}
 nav button{border:0;background:transparent;color:#8fa2bc;font-size:19px;display:grid;justify-items:center;gap:2px}nav button small{font-size:10px}nav button.active{color:#c7e3ff}
 @media(max-width:390px){.hero{padding:13px}.espace-portrait{width:116px;transform:scale(.9);transform-origin:center right}.agents{gap:6px}.agent b{font-size:9px}}
+
+.launch-screen{position:fixed;z-index:20;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 45%,#102b48 0,#07111f 42%,#020409 82%);transition:opacity .65s ease,visibility .65s ease}
+.launch-screen:before,.launch-screen:after{content:"";position:absolute;border:1px solid #7bbcff2c;border-radius:50%;width:260px;height:260px;box-shadow:0 0 55px #2f83c51c}
+.launch-screen:after{width:190px;height:190px;border-color:#a4d6ff24}
+.launch-screen.hide{opacity:0;visibility:hidden;pointer-events:none}
+.launch-mark{width:92px;height:92px;border:1px solid #a6d8ff;border-radius:50%;position:relative;background:radial-gradient(circle,#010309 0 27%,#163b5b 37%,#050b14 67%);box-shadow:0 0 28px #4e9fe866, inset 0 0 20px #5ba6e533}
+.launch-mark:before{content:"";position:absolute;inset:23px -9px;border:1px solid #c5e5ff;border-radius:50%;transform:rotate(-28deg)}
+.launch-mark span{position:absolute;inset:37px;border-radius:50%;background:#02050b;box-shadow:0 0 14px #86caff}
+.launch-name{font-size:20px;letter-spacing:5px;margin:24px 0 5px}.launch-name b{color:#9acbfa;font-weight:500}.launch-screen>small{font-size:9px;letter-spacing:4px;color:#8ca8c8}
+.launch-line{width:100px;height:2px;background:#203c58;margin-top:25px;overflow:hidden;position:relative}.launch-line:after{content:"";position:absolute;inset:0;background:#9ed6ff;transform:translateX(-100%);animation:loadline 1.5s ease-in-out infinite}
+@keyframes loadline{to{transform:translateX(100%)}}
