@@ -57,3 +57,11 @@ main{padding:10px 15px 30px;max-width:620px}
 #screen-memories .filter-row{overflow-x:auto}
 #screen-memories .filter{white-space:nowrap}
 @media(min-width:650px){.home-actions{grid-template-columns:repeat(3,1fr)}.agent-grid{grid-template-columns:repeat(3,1fr)}}
+
+
+.network-state{display:block;width:100%;font-size:9px;letter-spacing:.5px;color:#77e5b0;margin-top:4px}
+.network-state.offline{color:#ffcf76}
+.system-status{border:1px solid #2674bd66;border-radius:15px;background:#07162a;padding:12px;margin:12px 0}
+.system-line{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff12;font-size:11px;color:#cfe5ff}
+.system-line:last-child{border-bottom:0}
+.system-line .ok{color:#6ce4aa}.system-line .offline{color:#ffc76c}
