@@ -1,0 +1,8 @@
+{
+  "appId": "com.kagexstudio.nexuscouncil",
+  "appName": "NEXUS COUNCIL",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
