@@ -1,0 +1,16 @@
+{
+  "name": "nexus-council-android",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NEXUS COUNCIL Android application",
+  "scripts": {
+    "build:web": "node scripts/prepare-web.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
