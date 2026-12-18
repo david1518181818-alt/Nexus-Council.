@@ -33,3 +33,100 @@ $$("[data-pair]").forEach(b=>b.onclick=()=>{const kind=b.dataset.pair;modal("Vin
 function renderPermissions(){const el=$("#permissionList");if(!el)return;el.innerHTML=PERMS.map(([id,name,desc])=>`<label class="permission-item"><span class="perm-icon">◇</span><div><b>${name}</b><small>${desc} · ${state.prefs[id]?"Preferencia activada":"No habilitada"}</small></div><input type="checkbox" data-perm="${id}" ${state.prefs[id]?"checked":""}></label>`).join("");$$("[data-perm]").forEach(x=>x.onchange=()=>{state.prefs[x.dataset.perm]=x.checked;save();renderPermissions()})}
 renderPermissions();render();
 window.addEventListener("load",()=>setTimeout(()=>$("#launch")?.classList.add("hide"),950));
+
+
+// CONFIGURACIÓN REAL DE PERMISOS ANDROID (Capacitor)
+const PERMISSION_FIRST_RUN_KEY = "nexus-council-permission-intro-v1";
+const NATIVE_PERMISSION_ITEMS = [
+  ["microphone","Micrófono","Para hablar con los asistentes por voz."],
+  ["camera","Cámara","Para funciones visuales y tomar fotografías."],
+  ["location","Ubicación","Solo para funciones que dependan de tu ubicación."],
+  ["notifications","Notificaciones","Para avisos y recordatorios."]
+];
+function permissionStatusLabel(value) {
+  if (value === "granted") return "Permitido";
+  if (value === "denied") return "Denegado";
+  if (value === "prompt" || value === "prompt-with-rationale") return "Aún no solicitado";
+  return "Estado no disponible";
+}
+async function requestNativePermission(kind) {
+  const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (!native) {
+    alert("Esta solicitud real aparece dentro de la APK Android instalada. En la vista web no se pueden conceder permisos Android.");
+    return;
+  }
+  try {
+    if (kind === "microphone") {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("El micrófono no está disponible en este dispositivo.");
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      stream.getTracks().forEach(track => track.stop());
+    } else if (kind === "camera") {
+      await Camera.requestPermissions({permissions:["camera"]});
+    } else if (kind === "location") {
+      await Geolocation.requestPermissions();
+    } else if (kind === "notifications") {
+      const result = await PushNotifications.requestPermissions();
+      if (result.receive === "granted") console.info("Notificaciones autorizadas; falta conectar el servicio de avisos.");
+    }
+    await refreshNativePermissionList();
+  } catch (error) {
+    console.warn("Permission request:", kind, error);
+    alert("Android no concedió ese permiso o la función no está disponible. Puedes revisarlo después en Ajustes > Aplicaciones > NEXUS COUNCIL > Permisos.");
+    await refreshNativePermissionList();
+  }
+}
+async function getNativePermissionStatus(kind) {
+  try {
+    if (kind === "microphone") {
+      if (navigator.permissions && navigator.permissions.query) {
+        const result = await navigator.permissions.query({name:"microphone"});
+        return result.state;
+      }
+      return "prompt";
+    }
+    if (kind === "camera") return (await Camera.checkPermissions()).camera;
+    if (kind === "location") return (await Geolocation.checkPermissions()).location;
+    if (kind === "notifications") return (await PushNotifications.checkPermissions()).receive;
+  } catch (e) {}
+  return "prompt";
+}
+async function refreshNativePermissionList() {
+  const el = document.querySelector("#permissionList");
+  if (!el) return;
+  const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  el.innerHTML = "";
+  for (const [kind,name,desc] of NATIVE_PERMISSION_ITEMS) {
+    const status = native ? await getNativePermissionStatus(kind) : "prompt";
+    const card = document.createElement("div");
+    card.className = "permission-item";
+    const info = document.createElement("div");
+    info.innerHTML = "<b></b><small></small>";
+    info.querySelector("b").textContent = name;
+    info.querySelector("small").textContent = desc + " · " + (native ? permissionStatusLabel(status) : "Disponible al instalar la APK");
+    const button = document.createElement("button");
+    button.className = "textbtn";
+    button.textContent = status === "granted" ? "Permitido" : "Activar";
+    button.disabled = status === "granted";
+    button.onclick = () => requestNativePermission(kind);
+    card.append(info,button);
+    el.append(card);
+  }
+}
+function showFirstLaunchPermissionIntro() {
+  if (localStorage.getItem(PERMISSION_FIRST_RUN_KEY) === "done") return;
+  modal("Antes de comenzar", '<p class="notice">Para preparar NEXUS COUNCIL, primero puedes autorizar sus funciones básicas. Android mostrará sus propias ventanas oficiales y tú decides si permites o rechazas cada acceso.</p><div class="permission-item"><div><b>Micrófono</b><small>Conversaciones por voz.</small></div></div><div class="permission-item"><div><b>Cámara</b><small>Funciones visuales.</small></div></div><div class="permission-item"><div><b>Ubicación</b><small>Funciones que la necesiten.</small></div></div><div class="permission-item"><div><b>Notificaciones</b><small>Avisos y recordatorios.</small></div></div><p class="notice">No pediremos contactos, llamadas ni accesibilidad ahora. Esos permisos son delicados y solo se solicitarán cuando exista una función que los necesite.</p><button id="startPermissionSetup" class="primary">Configurar permisos</button><button id="laterPermissionSetup" class="wide-action">Ahora no</button>');
+  document.querySelector("#startPermissionSetup").onclick = async () => {
+    closeModal();
+    localStorage.setItem(PERMISSION_FIRST_RUN_KEY,"done");
+    showScreen("permissions");
+    for (const kind of ["microphone","camera","location","notifications"]) await requestNativePermission(kind);
+    await refreshNativePermissionList();
+  };
+  document.querySelector("#laterPermissionSetup").onclick = () => {
+    localStorage.setItem(PERMISSION_FIRST_RUN_KEY,"done");
+    closeModal();
+  };
+}
+renderPermissions = refreshNativePermissionList;
+refreshNativePermissionList();
+window.addEventListener("load", () => setTimeout(showFirstLaunchPermissionIntro, 1100));
