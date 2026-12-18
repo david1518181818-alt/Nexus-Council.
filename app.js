@@ -1,3 +1,7 @@
+import { Camera } from "@capacitor/camera";
+import { Geolocation } from "@capacitor/geolocation";
+import { PushNotifications } from "@capacitor/push-notifications";
+
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const AGENTS=["ESPACE","ATLAS","ECHO","TITAN","SAGE","NOVA","BEST-HEARTED"];
 const PERMS=[["mic","Micrófono","Conversaciones por voz"],["camera","Cámara","Fotografías y funciones visuales"],["calendar","Calendario","Consultar y organizar eventos"],["contacts","Contactos","Buscar contactos autorizados"],["location","Ubicación","Mapas y servicios cercanos"],["notifications","Notificaciones","Avisos y recordatorios"],["files","Fotos y archivos","Adjuntar y guardar documentos"],["screen","Captura de pantalla","Compartir pantalla con autorización"],["accessibility","Accesibilidad","Navegación y acciones compatibles"],["bluetooth","Bluetooth","Accesorios y dispositivos"],["nearby","Dispositivos cercanos","Vinculación con PC y accesorios"],["alarms","Alarmas y reloj","Alarmas, temporizadores y recordatorios"],["phone","Teléfono y mensajes","Preparar llamadas y mensajes"],["wear","Reloj inteligente","Conexión con wearables"],["localnet","Red local","Comunicación segura con PC"]];
