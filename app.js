@@ -134,3 +134,44 @@ function showFirstLaunchPermissionIntro() {
 renderPermissions = refreshNativePermissionList;
 refreshNativePermissionList();
 window.addEventListener("load", () => setTimeout(showFirstLaunchPermissionIntro, 1100));
+
+
+/* Navegación y acciones de las pantallas del diseño de referencia */
+const AGENT_INFO={
+ ESPACE:["Coordinador y asistente principal. Responde cuando lo llamas y organiza las funciones del teléfono con tu autorización.","#55c7ff"],
+ ATLAS:["Estrategia y planificación. Te ayuda a ordenar objetivos y tomar decisiones con claridad.","#58c9ff"],
+ ECHO:["Análisis y pensamiento crítico. Examina ideas, compara posibilidades y explica sus conclusiones.","#ae82ff"],
+ TITAN:["Programación y tecnología. Te acompaña al crear, revisar y entender código.","#ffc86d"],
+ SAGE:["Guía de conocimiento. Enseña, investiga y explica temas paso a paso.","#62e8dc"],
+ NOVA:["Creatividad y diseño. Te ayuda a imaginar conceptos, historias y soluciones originales.","#79baff"]
+};
+function openAgentProfile(name){
+ const info=AGENT_INFO[name]||["Tu compañero especial del universo NEXUS.","#e89bff"];
+ $("#agentName").textContent=name;
+ $("#agentDescription").textContent=info[0];
+ $("#agentOrb").textContent=name==="ESPACE"?"◉":name==="ATLAS"?"◐":name==="ECHO"?"◒":name==="TITAN"?"⬡":name==="SAGE"?"◌":"✧";
+ $("#agentOrb").style.borderColor=info[1];
+ $("#agentOrb").style.boxShadow="0 0 32px "+info[1];
+ $("#talkToAgent").onclick=()=>{const c=createChat([name],name);showScreen("chats");openChatWindow()};
+ showScreen("agent");
+}
+$$(".agent").forEach(b=>b.onclick=()=>openAgentProfile(b.dataset.agent));
+$(".special-agent").onclick=()=>showScreen("besthearted");
+$$("[data-action-home='voice']").forEach(b=>b.onclick=async()=>{
+ showScreen("permissions");
+ await requestNativePermission("microphone");
+ alert("El permiso de micrófono se ha solicitado. La conversación de voz con Gemini se activará cuando conectemos el motor de IA.");
+});
+function renderMemories(kind="all"){
+ const el=$("#memoryList");if(!el)return;el.innerHTML="";
+ const items=state.chats.filter(c=>!c.archived).flatMap(c=>c.messages.map(m=>({chat:c,message:m}))).reverse();
+ if(kind==="voice"||kind==="photo"){el.innerHTML='<div class="empty-state">Todavía no hay '+(kind==="voice"?"grabaciones de voz":"fotos")+" guardadas."+'</div>';return}
+ if(!items.length){el.innerHTML='<div class="empty-state">Tus conversaciones guardadas aparecerán aquí.</div>';return}
+ items.forEach(({chat,message})=>{const card=document.createElement("button");card.className="chat-card";card.innerHTML='<span class="chat-symbol">✧</span><span class="chat-info"><b></b><small></small></span><span class="chat-meta">›</span>';card.querySelector("b").textContent=chat.title;card.querySelector("small").textContent=message.who+": "+message.text;card.onclick=()=>openChat(chat.id);el.append(card)});
+}
+$$("[data-memory-filter]").forEach(b=>b.onclick=()=>{$$("[data-memory-filter]").forEach(x=>x.classList.toggle("active",x===b));renderMemories(b.dataset.memoryFilter)});
+const oldShowScreen=showScreen;
+showScreen=function(name){oldShowScreen(name);if(name==="memories")renderMemories();if(name==="settings")refreshNativePermissionList()};
+$("#resetPrefs")?.addEventListener("click",()=>{if(confirm("¿Restablecer las preferencias visuales y de la aplicación?")){state.prefs={};save();alert("Preferencias locales restablecidas.");}});
+$("#settingNotifications")?.addEventListener("change",async e=>{if(e.target.checked)await requestNativePermission("notifications");});
+$$("[data-screen='settings']").forEach(b=>b.addEventListener("click",()=>showScreen("settings")));
