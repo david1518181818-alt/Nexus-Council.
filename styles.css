@@ -65,3 +65,53 @@ main{padding:10px 15px 30px;max-width:620px}
 .system-line{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #ffffff12;font-size:11px;color:#cfe5ff}
 .system-line:last-child{border-bottom:0}
 .system-line .ok{color:#6ce4aa}.system-line .offline{color:#ffc76c}
+
+
+/* NEXUS COUNCIL — refined deep-space interface */
+:root{--bg:#030711;--panel:#081426;--panel2:#0b1b30;--line:#24486b;--blue:#63bdff;--cyan:#9be8ff;--muted:#9bb0c9}
+body{background:#02050b;color:#edf6ff}
+.backdrop{background:radial-gradient(ellipse at 50% 10%,#0a2a50 0,transparent 42%),radial-gradient(ellipse at 90% 70%,#081b37 0,transparent 36%),linear-gradient(180deg,#02050b,#030916 55%,#010309)}
+.topbar{height:62px;padding-inline:17px;background:#030914f2;border-bottom:1px solid #2b609044}
+.brand{font-size:12px;letter-spacing:2px}.brand:before{content:none}
+.brand-orb{width:32px;height:32px;background:radial-gradient(circle,#000 0 28%,#0b1424 34%,#3d9de7 48%,#030711 69%);border:1px solid #75caff;box-shadow:0 0 15px #168bff88}
+main{max-width:700px;padding:14px 16px 32px}
+.home-hero{min-height:310px;border-radius:25px;border:1px solid #327ab355;background:radial-gradient(ellipse at 50% 46%,#0a2443 0,#050e1d 52%,#02050c 83%);box-shadow:inset 0 0 45px #1477d21a,0 14px 34px #0008}
+.home-brand .crown{display:none}
+.home-brand b{letter-spacing:3px;font-size:14px}
+.home-blackhole{width:190px;height:145px;margin:14px auto 7px}
+.home-blackhole:before{width:174px;height:64px;border-width:2px;border-color:#6acaff;box-shadow:0 0 20px #168bff, inset 0 0 10px #168bff}
+.home-blackhole:after{width:125px;height:38px;border-color:#3d8bdb;opacity:.75}
+.home-blackhole span{width:79px;height:79px;background:radial-gradient(circle,#000 0 42%,#020711 60%,#0d3c69 73%,transparent 77%);box-shadow:0 0 28px #168bff}
+.home-hero h1{font-size:clamp(22px,5vw,28px);letter-spacing:-.5px}
+.home-hero p{font-size:13px}
+.home-actions{gap:11px;margin:15px 0 25px}
+.home-tile{min-height:91px;border:1px solid #244e76;border-radius:17px;background:linear-gradient(145deg,#0b1c31,#050c18 80%);transition:transform .18s,border-color .18s}
+.home-tile:active,.agent:active,.tool-grid button:active{transform:scale(.98);border-color:#65bdff}
+.home-tile>span{background:linear-gradient(145deg,#174b78,#07152a);border:1px solid #367ab0}
+.section-title{margin:22px 2px 12px}
+.section-title h2{font-size:17px;letter-spacing:1.6px}
+.eyebrow{letter-spacing:2.2px;color:#8bcfff}
+.agent-grid{gap:10px}
+.agent{min-height:112px;border:1px solid #264b70;border-radius:17px;background:linear-gradient(155deg,#0b1b2d,#050a14)}
+.agent b{font-size:10px;letter-spacing:1.2px}
+.agent small{font-size:9px}
+.agent .avatar{width:54px;height:54px}
+.avatar.espace{background:radial-gradient(circle,#000 0 31%,#08182a 42%,#246fa9 56%,#020711 76%);border-color:#65c9ff}
+.special-agent{border-color:#365e83;background:linear-gradient(110deg,#101b30,#080d19);border-radius:17px}
+.special-agent .avatar.best{background:radial-gradient(circle,#101b30,#31557a 52%,#050b15 78%);border-color:#83bce7;color:#c8eaff}
+.page-head{padding:22px 3px 17px}
+.page-head h1{font-size:clamp(28px,7vw,38px);letter-spacing:-.8px}
+.page-head p{font-size:13px;line-height:1.65}
+.chat-card,.device-card,.profile-card{border-radius:16px;background:linear-gradient(140deg,#0b1b2e,#060d19);border-color:#24486b}
+.settings-list{background:#081526;border-color:#24486b}
+.settings-list button,.settings-list label{min-height:52px}
+.tool-grid button{border-color:#24486b;border-radius:16px;background:linear-gradient(145deg,#0b1c30,#050c18)}
+.primary,.wide-action{background:linear-gradient(100deg,#14518a,#1677b8);border-color:#4ca7e8;border-radius:13px}
+.bottom-nav{height:67px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#030914f7;border-top:1px solid #24486b}
+.bottom-nav button{font-size:19px}
+.bottom-nav button small{font-size:10px}
+.agent-profile{border-radius:25px;background:radial-gradient(ellipse at 50% 18%,#0b2b4e,#030916 70%);border-color:#2b6a9e}
+.profile-orb{background:radial-gradient(circle,#000 0 34%,#06182b 49%,#1766a3 68%,#020711 78%);border-color:#69caff}
+.notice{font-size:11px;line-height:1.65;color:#9bb2cc}
+.system-status{border-radius:17px;background:#081526;border-color:#24486b}
+@media(min-width:650px){main{padding-top:20px}.home-actions{grid-template-columns:repeat(3,1fr)}}
