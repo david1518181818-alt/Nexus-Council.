@@ -115,3 +115,14 @@ main{max-width:700px;padding:14px 16px 32px}
 .notice{font-size:11px;line-height:1.65;color:#9bb2cc}
 .system-status{border-radius:17px;background:#081526;border-color:#24486b}
 @media(min-width:650px){main{padding-top:20px}.home-actions{grid-template-columns:repeat(3,1fr)}}
+
+
+/* NEXUS COUNCIL · accesibilidad visual */
+.nexus-large-text body{font-size:1.12rem}
+.nexus-xlarge-text body{font-size:1.28rem}
+.nexus-high-contrast body{filter:contrast(1.18)}
+.nexus-reduce-motion *, .nexus-reduce-motion *::before, .nexus-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+#nexusGeminiPanel{margin-top:18px;padding:16px;border:1px solid rgba(92,169,255,.25);border-radius:18px;background:rgba(8,20,39,.72)}
+#nexusGeminiPanel .row{display:flex;gap:10px;flex-wrap:wrap}
+#nexusGeminiPanel .row>*{flex:1;min-width:120px}
+#nexusGeminiPanel input[type=password]{width:100%;box-sizing:border-box}
