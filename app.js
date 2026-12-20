@@ -296,3 +296,83 @@ $$("[data-action-home='voice']").forEach(b=>b.onclick=async()=>{
 });
 connectionState();
 window.addEventListener("load",()=>{connectionState();try{save();}catch(e){}});
+
+
+// NEXUS COUNCIL · Gemini real y accesibilidad visual
+const NEXUS_GEMINI_KEY = "nexus-council-gemini-key-v1";
+const NEXUS_GEMINI_MODEL = "gemini-2.5-flash";
+function nexusGetGeminiKey(){ return localStorage.getItem(NEXUS_GEMINI_KEY)||""; }
+function nexusAgentInstruction(chat){
+ const names=(chat.members||["ESPACE"]).join(", ");
+ const descriptions={
+ ESPACE:"Eres ESPACE, coordinador principal: directo, útil y respetuoso.",
+ ATLAS:"Eres ATLAS: estrategia, planificación y organización.",
+ ECHO:"Eres ECHO: análisis crítico, razonamiento claro y comparación.",
+ TITAN:"Eres TITAN: programación, tecnología y explicación de código.",
+ SAGE:"Eres SAGE: enseñanza y conocimiento paso a paso.",
+ NOVA:"Eres NOVA: creatividad, diseño e ideas originales.",
+ "BEST-HEARTED":"Eres BEST-HEARTED: compañero amable, positivo y atento; no sustituyes apoyo humano."
+ };
+ return "Eres parte de NEXUS COUNCIL. Responde en español latinoamericano, con claridad y sin inventar acciones que no puedes ejecutar. Miembros activos: "+names+". "+(chat.members||[]).map(n=>descriptions[n]||"").join(" ");
+}
+async function nexusGeminiRequest(contents, systemInstruction){
+ const key=nexusGetGeminiKey();
+ if(!key) throw new Error("Falta configurar la clave de Gemini en Ajustes > Conexión con Gemini.");
+ const url="https://generativelanguage.googleapis.com/v1beta/models/"+NEXUS_GEMINI_MODEL+":generateContent?key="+encodeURIComponent(key);
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:systemInstruction}]},contents:contents,generationConfig:{temperature:0.7,maxOutputTokens:2048}})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){const msg=data.error&&data.error.message?data.error.message:"Error HTTP "+response.status;throw new Error(msg);}
+ const answer=(data.candidates||[])[0]?.content?.parts?.map(p=>p.text||"").join("").trim();
+ if(!answer) throw new Error("Gemini no devolvió texto. Comprueba el modelo y los límites de tu API.");
+ return answer;
+}
+function nexusAddChatBubble(thread,who,text){
+ const d=document.createElement("div");d.className="chat-card";const b=document.createElement("b");b.textContent=who+": ";const span=document.createElement("span");span.textContent=text;d.append(b,span);thread.append(d);thread.scrollTop=thread.scrollHeight;
+}
+function nexusRenderAccount(){
+ const status=document.querySelector("#geminiStatus");if(!status)return;
+ status.textContent=nexusGetGeminiKey()?"Clave guardada solo en este dispositivo. Pulsa Probar conexión.":"Todavía no hay una clave guardada en este dispositivo.";
+}
+function nexusInstallGeminiSettings(){
+ const screen=document.querySelector("#screen-account");if(!screen||document.querySelector("#nexusGeminiPanel"))return;
+ const panel=document.createElement("div");panel.id="nexusGeminiPanel";panel.className="settings-list";
+ panel.innerHTML='<h3>Conexión con Gemini</h3><p class="notice">La clave de GitHub Actions no llega automáticamente a la APK. Pega aquí tu clave de Google AI Studio para usarla en este teléfono. Se guarda localmente y no se escribe en GitHub.</p><label class="field-label" for="nexusGeminiKey">Clave API de Gemini</label><input id="nexusGeminiKey" class="input-area" type="password" autocomplete="off" placeholder="Pega tu API key aquí"><div class="row"><button id="nexusSaveGemini" class="primary">Guardar clave</button><button id="nexusTestGemini" class="secondary">Probar conexión</button></div><button id="nexusRemoveGemini" class="wide-action">Eliminar clave de este teléfono</button><p id="geminiStatus" class="notice" aria-live="polite"></p><p class="notice">Aviso: una clave usada directamente en una APK puede extraerse de un dispositivo. Para publicar la aplicación, lo correcto es mover la llamada a un servidor seguro con la clave guardada allí.</p><h3>Accesibilidad visual</h3><label>Tamaño del texto<select id="nexusTextSize"><option value="normal">Normal</option><option value="large">Grande</option><option value="xlarge">Muy grande</option></select></label><label>Alto contraste<input id="nexusContrast" type="checkbox"></label><label>Reducir animaciones<input id="nexusMotion" type="checkbox"></label>';
+ screen.append(panel);
+ const keyInput=document.querySelector("#nexusGeminiKey");
+ document.querySelector("#nexusSaveGemini").onclick=()=>{const value=keyInput.value.trim();if(!value){alert("Pega tu clave API primero.");return;}localStorage.setItem(NEXUS_GEMINI_KEY,value);keyInput.value="";nexusRenderAccount();alert("Clave guardada en este teléfono.");};
+ document.querySelector("#nexusRemoveGemini").onclick=()=>{localStorage.removeItem(NEXUS_GEMINI_KEY);nexusRenderAccount();alert("Clave eliminada de este teléfono.");};
+ document.querySelector("#nexusTestGemini").onclick=async()=>{const status=document.querySelector("#geminiStatus");status.textContent="Probando conexión…";try{const result=await nexusGeminiRequest([{role:"user",parts:[{text:"Responde exactamente: Conexión correcta."}]}],"Responde de forma breve.");status.textContent="Conexión correcta: "+result;}catch(e){status.textContent="No se pudo conectar: "+e.message;}};
+ const prefs=state.prefs||{};
+ const size=document.querySelector("#nexusTextSize");size.value=prefs.textSize||"normal";
+ const contrast=document.querySelector("#nexusContrast");contrast.checked=!!prefs.highContrast;
+ const motion=document.querySelector("#nexusMotion");motion.checked=!!prefs.reduceMotion;
+ function applyA11y(){document.documentElement.classList.toggle("nexus-large-text",size.value!=="normal");document.documentElement.classList.toggle("nexus-xlarge-text",size.value==="xlarge");document.documentElement.classList.toggle("nexus-high-contrast",contrast.checked);document.documentElement.classList.toggle("nexus-reduce-motion",motion.checked);state.prefs.textSize=size.value;state.prefs.highContrast=contrast.checked;state.prefs.reduceMotion=motion.checked;save();}
+ [size,contrast,motion].forEach(el=>el.addEventListener("change",applyA11y));applyA11y();nexusRenderAccount();
+}
+const nexusPreviousOpenChatWindow=openChatWindow;
+openChatWindow=function(){
+ nexusPreviousOpenChatWindow();
+ const send=document.querySelector("#chatSend"),input=document.querySelector("#chatInput"),thread=document.querySelector("#thread");
+ if(!send||!input||!thread)return;
+ send.onclick=async()=>{
+  const prompt=input.value.trim();if(!prompt)return;
+  const chat=current();if(!chat)return;
+  chat.messages.push({who:"TÚ",text:prompt});save();input.value="";
+  nexusAddChatBubble(thread,"TÚ",prompt);
+  const wait=document.createElement("div");wait.className="notice";wait.textContent="ESPACE está consultando Gemini…";thread.append(wait);
+  send.disabled=true;
+  try{
+   const history=chat.messages.slice(-24).map(m=>({role:m.who==="TÚ"?"user":"model",parts:[{text:m.text}]}));
+   const answer=await nexusGeminiRequest(history,nexusAgentInstruction(chat));
+   wait.remove();chat.messages.push({who:(chat.members||["ESPACE"]).join(" + "),text:answer});save();
+   nexusAddChatBubble(thread,(chat.members||["ESPACE"]).join(" + "),answer);
+   if(state.prefs&&state.prefs.voiceReplies) speakLocal(answer).catch(()=>{});
+  }catch(error){
+   wait.remove();const message="No pude obtener respuesta de Gemini: "+error.message;
+   chat.messages.push({who:"SISTEMA",text:message});save();nexusAddChatBubble(thread,"SISTEMA",message);
+  }finally{send.disabled=false;input.focus();}
+ };
+};
+const nexusOldShowScreen=showScreen;
+showScreen=function(name){nexusOldShowScreen(name);if(name==="account")nexusInstallGeminiSettings();};
+window.addEventListener("load",()=>{nexusInstallGeminiSettings();});
